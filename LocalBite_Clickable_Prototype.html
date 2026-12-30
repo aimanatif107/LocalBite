@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalBite — Food Ordering Prototype</title>
+<style>
+:root{--orange:#ef6b32;--dark:#242424;--muted:#707070;--bg:#fff8f3;--line:#f0ded3;--green:#16834a}
+*{box-sizing:border-box}body{margin:0;background:#ececec;font-family:Arial,sans-serif;color:var(--dark)}
+.wrap{max-width:440px;min-height:100vh;margin:0 auto;background:var(--bg);padding:16px 16px 28px;position:relative}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.brand{font-size:23px;font-weight:800;color:var(--orange)}.cartlink{border:0;background:#fff;border-radius:20px;padding:9px 13px;font-weight:bold;color:var(--dark);box-shadow:0 1px 5px #ddd}
+.screen{display:none}.screen.active{display:block}
+h1{font-size:25px;margin:8px 0 5px}h2{font-size:19px;margin:12px 0 10px}p{line-height:1.45;color:var(--muted);margin:6px 0 12px}
+.search{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:white;font-size:15px;margin:12px 0}
+.categories{display:flex;gap:8px;overflow:auto;margin:12px 0}.chip{border:1px solid var(--line);border-radius:20px;padding:9px 14px;background:white;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:10px}
+.foodpic{height:94px;border-radius:11px;background:#ffe0ca;display:flex;align-items:center;justify-content:center;font-size:49px}
+.card strong{display:block;margin:8px 0 3px}.price{font-weight:bold;color:var(--orange)}
+button{cursor:pointer;font-size:14px}.primary{width:100%;border:0;border-radius:12px;background:var(--orange);color:white;font-weight:bold;padding:13px;margin-top:12px}
+.secondary{border:1px solid var(--orange);background:white;color:var(--orange);border-radius:10px;padding:10px 12px;font-weight:bold}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}.item{display:flex;gap:12px;align-items:center;background:white;border:1px solid var(--line);padding:11px;border-radius:13px;margin:9px 0}
+.thumb{width:62px;height:62px;background:#ffe0ca;border-radius:10px;display:grid;place-items:center;font-size:31px;flex-shrink:0}
+.qty{display:flex;align-items:center;gap:12px}.qty button{border:0;background:#fff0e7;border-radius:8px;padding:7px 11px}
+label{display:block;font-weight:bold;font-size:14px;margin:13px 0 5px}input,textarea,select{width:100%;padding:12px;border:1px solid #dfd4ce;border-radius:10px;background:white;font-size:15px}
+.total{background:white;border:1px solid var(--line);padding:14px;border-radius:12px;margin-top:12px}
+.notice{background:#fff0e7;border:1px solid #ffd0b5;padding:12px;border-radius:11px;color:#85401d}
+.success{font-size:55px;text-align:center;margin:18px}.muted{font-size:13px;color:var(--muted)}.navback{border:0;background:transparent;color:var(--orange);font-weight:bold;padding:8px 0}
+footer{font-size:12px;color:#888;text-align:center;margin-top:22px}
+</style></head><body><main class="wrap">
+<header><div class="brand">🍊 LocalBite</div><button class="cartlink" onclick="show('cart')">Cart (<span id="cartCount">0</span>)</button></header>
+
+<section id="home" class="screen active">
+<h1>Good food, close to home.</h1><p>Order from your neighbourhood restaurant.</p>
+<input class="search" placeholder="Search meals (demo)" oninput="filterMeals(this.value)">
+<div class="categories"><button class="chip" onclick="filterMeals('')">All</button><button class="chip" onclick="filterMeals('burger')">Burgers</button><button class="chip" onclick="filterMeals('pizza')">Pizza</button><button class="chip" onclick="filterMeals('biryani')">Rice</button></div>
+<h2>Popular today</h2><div class="grid" id="homeGrid"></div>
+<button class="primary" onclick="show('menu')">View full menu</button>
+</section>
+
+<section id="menu" class="screen"><button class="navback" onclick="show('home')">← Back</button><h1>Our Menu</h1><p>Fresh favourites from your local restaurant.</p><div class="grid" id="menuGrid"></div></section>
+
+<section id="details" class="screen"><button class="navback" onclick="show('menu')">← Back to menu</button><div class="foodpic" id="detailEmoji" style="height:170px;font-size:80px"></div><h1 id="detailName"></h1><div class="price" id="detailPrice"></div><p id="detailDesc"></p><div class="row"><b>Quantity</b><div class="qty"><button onclick="changeDetail(-1)">−</button><b id="detailQty">1</b><button onclick="changeDetail(1)">+</button></div></div><button class="primary" onclick="addDetail()">Add to cart</button><p class="muted" id="addedMsg" aria-live="polite"></p></section>
+
+<section id="cart" class="screen"><button class="navback" onclick="show('menu')">← Continue shopping</button><h1>Your cart</h1><div id="cartItems"></div><div class="total"><div class="row"><span>Subtotal</span><b id="subtotal">Rs. 0</b></div><div class="row"><span>Delivery</span><b>Rs. 50</b></div><hr><div class="row"><b>Total</b><b id="cartTotal">Rs. 50</b></div></div><button class="primary" onclick="goCheckout()">Proceed to checkout</button></section>
+
+<section id="delivery" class="screen"><button class="navback" onclick="show('cart')">← Back to cart</button><h1>Delivery details</h1><p>Where should we bring your order?</p><label for="customer">Your name</label><input id="customer" placeholder="e.g. Ali Khan"><label for="phone">Phone number</label><input id="phone" placeholder="03XX XXXXXXX" inputmode="tel"><label for="address">Delivery address</label><textarea id="address" rows="3" placeholder="House, street and area"></textarea><button class="primary" onclick="saveDelivery()">Continue</button><p class="muted" id="deliveryError" role="alert"></p></section>
+
+<section id="review" class="screen"><button class="navback" onclick="show('delivery')">← Back</button><h1>Review your order</h1><div id="reviewItems" class="total"></div><div class="total"><b>Delivery to</b><p id="reviewAddress"></p><div class="row"><span>Payment</span><b>Cash on delivery</b></div><div class="row"><b>Total</b><b id="reviewTotal"></b></div></div><button class="primary" onclick="placeOrder()">Confirm order</button><button class="secondary" style="width:100%;margin-top:9px" onclick="show('error')">Preview network error state</button></section>
+
+<section id="error" class="screen"><div class="success">⚠️</div><h1 style="text-align:center">Connection problem</h1><p style="text-align:center">We couldn't send your order because the connection was interrupted. Your cart is still saved.</p><div class="notice">Check your internet connection, then try again.</div><button class="primary" onclick="show('review')">Retry</button><button class="secondary" style="width:100%;margin-top:9px" onclick="show('cart')">Return to cart</button></section>
+
+<section id="success" class="screen"><div class="success">✓</div><h1 style="text-align:center">Order placed!</h1><p style="text-align:center">Thank you. Your local restaurant has received your demo order.</p><div class="total"><div class="row"><span>Order number</span><b>LB-1001</b></div><div class="row"><span>Total</span><b id="successTotal"></b></div><div class="row"><span>Payment</span><b>Cash on delivery</b></div></div><button class="primary" onclick="resetApp()">Back to home</button></section>
+<footer>Student UI/UX prototype • Sample menu and prices for demonstration</footer>
+</main>
+<script>
+const meals=[{id:1,name:'Chicken Burger',price:450,emoji:'🍔',desc:'Grilled chicken patty with lettuce and house sauce.'},{id:2,name:'Chicken Pizza',price:900,emoji:'🍕',desc:'Cheesy pizza topped with chicken and vegetables.'},{id:3,name:'Chicken Biryani',price:300,emoji:'🍛',desc:'Aromatic rice served with spiced chicken.'},{id:4,name:'Club Sandwich',price:380,emoji:'🥪',desc:'Toasted sandwich with chicken and fresh vegetables.'}];
+let cart={},selected=meals[0],detailQty=1,delivery={};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='cart')renderCart();if(id==='review')renderReview();window.scrollTo(0,0)}
+function card(m){return `<div class="card"><div class="foodpic">${m.emoji}</div><strong>${m.name}</strong><div class="price">Rs. ${m.price}</div><button class="secondary" style="width:100%;margin-top:9px" onclick="openMeal(${m.id})">View details</button></div>`}
+function renderMenus(){document.getElementById('homeGrid').innerHTML=meals.slice(0,2).map(card).join('');document.getElementById('menuGrid').innerHTML=meals.map(card).join('')}
+function filterMeals(q){let list=meals.filter(m=>m.name.toLowerCase().includes(q.toLowerCase()));document.getElementById('homeGrid').innerHTML=list.map(card).join('')||'<p>No meals found. Try another search.</p>'}
+function openMeal(id){selected=meals.find(m=>m.id===id);detailQty=1;document.getElementById('detailEmoji').textContent=selected.emoji;document.getElementById('detailName').textContent=selected.name;document.getElementById('detailPrice').textContent='Rs. '+selected.price;document.getElementById('detailDesc').textContent=selected.desc;document.getElementById('detailQty').textContent=detailQty;document.getElementById('addedMsg').textContent='';show('details')}
+function changeDetail(n){detailQty=Math.max(1,detailQty+n);document.getElementById('detailQty').textContent=detailQty}
+function addDetail(){cart[selected.id]=(cart[selected.id]||0)+detailQty;updateCount();document.getElementById('addedMsg').textContent='✓ Added to your cart';}
+function updateCount(){document.getElementById('cartCount').textContent=Object.values(cart).reduce((a,b)=>a+b,0)}
+function renderCart(){let ids=Object.keys(cart);document.getElementById('cartItems').innerHTML=ids.length?ids.map(id=>{let m=meals.find(x=>x.id==id);return `<div class="item"><div class="thumb">${m.emoji}</div><div style="flex:1"><b>${m.name}</b><div class="price">Rs. ${m.price*cart[id]}</div><div class="qty"><button onclick="adjust(${id},-1)">−</button>${cart[id]}<button onclick="adjust(${id},1)">+</button></div></div></div>`}).join(''):'<div class="notice">Your cart is empty. Browse the menu to add a meal.</div>';let sub=ids.reduce((s,id)=>s+meals.find(x=>x.id==id).price*cart[id],0);document.getElementById('subtotal').textContent='Rs. '+sub;document.getElementById('cartTotal').textContent='Rs. '+(sub+50)}
+function adjust(id,n){cart[id]=(cart[id]||0)+n;if(cart[id]<=0)delete cart[id];updateCount();renderCart()}
+function goCheckout(){if(!Object.keys(cart).length){alert('Your cart is empty. Add a meal first.');return}show('delivery')}
+function saveDelivery(){let name=document.getElementById('customer').value.trim(),phone=document.getElementById('phone').value.trim(),address=document.getElementById('address').value.trim();let e=document.getElementById('deliveryError');if(!name||!phone||!address){e.textContent='Please complete all fields before continuing.';return}if(!/^[0-9+ -]{8,15}$/.test(phone)){e.textContent='Please enter a valid phone number.';return}delivery={name,phone,address};e.textContent='';show('review')}
+function renderReview(){let ids=Object.keys(cart),sub=ids.reduce((s,id)=>s+meals.find(x=>x.id==id).price*cart[id],0);document.getElementById('reviewItems').innerHTML=ids.map(id=>{let m=meals.find(x=>x.id==id);return `<div class="row"><span>${m.name} × ${cart[id]}</span><b>Rs. ${m.price*cart[id]}</b></div>`}).join('');document.getElementById('reviewAddress').textContent=delivery.name+', '+delivery.phone+', '+delivery.address;document.getElementById('reviewTotal').textContent='Rs. '+(sub+50)}
+function placeOrder(){let ids=Object.keys(cart),sub=ids.reduce((s,id)=>s+meals.find(x=>x.id==id).price*cart[id],0);document.getElementById('successTotal').textContent='Rs. '+(sub+50);show('success')}
+function resetApp(){cart={};delivery={};updateCount();show('home')}
+renderMenus();
+</script></body></html>
